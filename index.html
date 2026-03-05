@@ -1,40 +1,71 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="manifest.json">
-<title>Med Reminder</title>
-<style>
-body{text-align:center;font-family:Arial}
-button{padding:8px;margin:5px}
-</style>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Med Remind</title>
+    <style>
+        :root { --p: #4a90e2; --d: #e74c3c; }
+        body { font-family: sans-serif; background: #f4f7f6; padding: 20px; text-align: center; }
+        .c { max-width: 350px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .g { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        input { padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        button { cursor: pointer; border: none; border-radius: 5px; font-weight: bold; }
+        .b-a { background: var(--p); color: #fff; padding: 10px; }
+        .i { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 10px 0; }
+        .b-d { background: none; color: var(--d); font-size: 20px; }
+    </style>
 </head>
 <body>
 
-<h2>Medicine Reminder</h2>
-
-<input id="name" placeholder="Medicine"><br>
-<input type="time" id="time"><br>
-<button onclick="set()">Set</button>
-
-<p id="msg"></p>
+<div class="c">
+    <h2>💊 Meds</h2>
+    <div class="g">
+        <input id="n" placeholder="Medicine">
+        <input type="time" id="t">
+        <button class="b-a" onclick="add()">Add</button>
+    </div>
+    <div id="l"></div>
+</div>
 
 <audio id="a" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
 
 <script>
-let t="";
-function set(){
- t=time.value;
- msg.innerHTML="Reminder set at "+t;
-}
-setInterval(()=>{
- let n=new Date();
- let now=n.getHours().toString().padStart(2,'0')+":"+n.getMinutes().toString().padStart(2,'0');
- if(now==t){ a.play(); alert("Take your medicine!"); }
-},1000);
+    let r = JSON.parse(localStorage.getItem("m")) || [];
 
+    function upd() {
+        localStorage.setItem("m", JSON.stringify(r));
+        l.innerHTML = r.map(m => `
+            <div class="i">
+                <div style="text-align:left"><b>${m.n}</b><br><small>${m.t}</small></div>
+                <button class="b-d" onclick="del(${m.id})">&times;</button>
+            </div>`).join('');
+    }
 
+    function add() {
+        if (!n.value || !t.value) return;
+        r.push({ id: Date.now(), n: n.value, t: t.value, x: 0 });
+        n.value = t.value = "";
+        upd();
+    }
+
+    function del(id) {
+        r = r.filter(m => m.id !== id);
+        upd();
+    }
+
+    setInterval(() => {
+        let now = new Date().toTimeString().slice(0, 5);
+        r.forEach(m => {
+            if (m.t === now && !m.x) {
+                a.play();
+                alert("Take: " + m.n);
+                m.x = 1;
+                setTimeout(() => m.x = 0, 61000);
+            }
+        });
+    }, 1000);
+
+    upd();
 </script>
-
 </body>
 </html>
